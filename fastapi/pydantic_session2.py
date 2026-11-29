@@ -177,12 +177,14 @@ print(req)
 print('-<<-'*30)
 
 class Prompt(BaseModel):
-    text: str = Field(description="User text value")
-    user_id: str = Field(...,description="Caller user id")      # ..., makes  field mandatory
+    text: str = Field(description="User text value")    # description -> Provides field documentation/metadata; it does not affect validation.
+    user_id: str = Field(...,description="Caller user id")      # Field(...) -> indicates that this field is required(Mandatory).
     value: str | None = Field(default=None, description="random value")
 
 print(Prompt(text='abc', user_id='pqr', value=None))
 # print(Prompt(user_id='pqr'))  # Que: Why it wont work if text and value is optional and user_id is mandatoty(required)
+# https://chatgpt.com/s/t_6b0a731dd24c819191054a98bbe62177
+
 
 print('-><-'*30)
 
@@ -198,15 +200,19 @@ except ValidationError as e:
 
 # Dynamic data assign
 class ModelData(BaseModel):
-    model_name: str
-    version: int = 1
+    model_name: str     # required
+    version: int = 1    # optional
     attribute_val: str = Field(
         default_factory=lambda data: f'{data['model_name']}: {data["version"]}'
-    )
+    )   # optional & dynamically generated value
 
 s = ModelData(model_name='gpt')
+s1 = ModelData(model_name='yash', attribute_val="codex")
 print(s)
+print(s1)
+# Important: A data-aware default_factory receives only previously validated fields, not all model fields.
 
+print('<->'*30)
 
 # Question for students 
 """
@@ -221,28 +227,31 @@ metrics: dict[str, float] (defaults to a fresh empty dict {} via default_factory
 Test creating 2 separate runs and verify run1.run_id != run2.run_id!
 """
 
-# from pydantic import BaseModel,Field
-# from uuid import UUID, uuid4
+from pydantic import BaseModel,Field
+from uuid import UUID, uuid4
 
-# class ExperimentRun(BaseModel):
-#     experiment_name: str
-#     parent_run_id: str | None
-#     learning_rate: float = 0.001
-#     run_id: UUID = Field(default_factory=uuid4)
-#     metrics: dict[str, float] = Field(default_factory=dict)
+class ExperimentRun(BaseModel):
+    experiment_name: str    # required & non-nullable
+    parent_run_id: str | None   # required key, can be None
+    learning_rate: float = 0.001    # optional, non-nullable   
+    run_id: UUID = Field(default_factory=uuid4) # optional, auto-generated fresh UUID per instance via default_factory
+    metrics: dict[str, float] = Field(default_factory=dict) # optional, defaults to a fresh empty dict {} via default_factory
 
 
-# run1 = ExperimentRun(
-#     experiment_name="Model Training",
-#     parent_run_id=None
-# )
+run1 = ExperimentRun(
+    experiment_name="Model Training",
+    parent_run_id=None
+)
 
-# run2 = ExperimentRun(
-#     experiment_name="Model Testing",
-#     parent_run_id="RUN101"
-# )
+run2 = ExperimentRun(
+    experiment_name="Model Testing",
+    parent_run_id="RUN101"
+)
 
-# print(run1)
-# print(run2)
+print(run1)
+print(run2)
 
-# print(run1.run_id != run2.run_id)
+print(run1.run_id != run2.run_id)
+
+# run_id: UUID = uuid4() if we use this then it will be create value only once for all object.
+# run_id: UUID = Field(default_factory=uuid4) if we use this it will be create different value every time of function called 

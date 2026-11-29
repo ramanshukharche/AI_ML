@@ -11,6 +11,9 @@ print(s.name, ' ', s.age, ' ', s.gpa)
 
 print('-'*20)
 
+# pydantic official documentation:
+# https://pydantic.dev/docs/validation/latest/get-started/
+
 # After pydantic
 # It enforce the datatype for specified variable
 
@@ -221,8 +224,14 @@ except ValidationError as e:
         print(f"Fields: {err['loc']}, Type: {err['type']}, Message: {err['msg']}")
 
 
-#strict mode in pydantic
+# strict mode in pydantic
+# 3 types to create strict mode in pydantic
+#   1. per model
+#   2. per field
+#   3. per call
 
+
+# per model
 from pydantic import BaseModel,ConfigDict
 
 class Student(BaseModel):
@@ -235,3 +244,30 @@ print(s)
 
 s1 = Student(age='22')  # string data_type ->Error
 print(s1)
+
+
+# per field
+from pydantic import Field
+
+class User(BaseModel):
+    id: int = Field(strict=True)   # strict
+    age: int                       # still lax
+
+User(id="1", age="30")   # error on id only
+User(id=1, age="30")     # OK, age coerced to 30
+
+# per call
+class User(BaseModel):
+    id: int
+
+User.model_validate({"id": "42"})                 # OK (lax)
+User.model_validate({"id": "42"}, strict=True)    # ValidationError
+
+# Strict types (shortcut)
+from pydantic import StrictInt, StrictStr, StrictBool, StrictFloat
+
+class Item(BaseModel):
+    qty: StrictInt
+    name: StrictStr
+
+Item(qty="5", name="pen")   # ValidationError on qty
