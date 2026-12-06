@@ -858,7 +858,7 @@ print('< 28 >'*20)
 ExpName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=50)]
 
 class TraningJob(BaseModel):
-    job_id: UUID = Field(default_factory=uuid4)
+    job_     id: UUID = Field(default_factory=uuid4)
     experiment_name: ExpName 
     parent_run_id: str | None
     learning_rate: float = Field(gt=0, le=1, allow_inf_nan= False, default=0.001)

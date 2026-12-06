@@ -1,0 +1,26 @@
+[
+    {
+        "id": "d15782d9-3d8f-4624-a88b-c8e836569df8",
+        "name": "Eric Travis",
+        "date_of_birth": "1995-05-25",
+        "GPA": "3.0",
+        "course": "Computer Science",
+        "fees_paid": false
+    },
+    {
+        "id": "4c7b4c43-c863-4855-abc0-3657c078ce23",
+        "name": "Mark Smith",
+        "date_of_birth": "1996-02-10",
+        "GPA": "2.5",
+        "course": null,
+        "fees_paid": true
+    },
+    {
+        "id": "5cd9ad59-fcf1-462c-8863-282a9fb693e4",
+        "name": "Marissa Barker",
+        "date_of_birth": "1996-10-01",
+        "GPA": "3.5",
+        "course": "Biology",
+        "fees_paid": false
+    }
+]
