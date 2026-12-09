@@ -19,7 +19,7 @@ raw_dict = {
 }
 
 print(type(raw_dict))
-
+print(Student(**raw_dict))
 s1 = Student.model_validate(raw_dict)
 print(s1)
 print(type(s1))
@@ -135,16 +135,16 @@ class StudentRecord(BaseModel):
 
 # reading data file
 
-r_json = Path(r'C:\Git_Practice\fastapi\data\students_v1.json').read_text()     # file convertted into obj
+r_json = Path(r'C:\Git_Practice\fastapi\data\students_v1.json').read_text()     # file data
 
 print(r_json)
 
 
 print('~'*30)
 # Adapter creation
-stud_adapter = TypeAdapter(list[StudentRecord])     # from obj -> data validate like BaseModel
+stud_adapter = TypeAdapter(list[StudentRecord])     # from file -> data validate like BaseModel
 
-students = stud_adapter.validate_json(r_json)       # serialization: obj -> file
+students = stud_adapter.validate_json(r_json)       # deserialization: file -> obj
 print(students)
 
 print('-'*40)

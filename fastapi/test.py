@@ -83,6 +83,7 @@ try:
     print(b.withdraw(amount=300.0))
     print(b.__str__())
     print(str(b))
+    print(b)
     #print(b.withdraw(amount=5000.0))
     #print(b.deposite(amount=-100.0))
 
