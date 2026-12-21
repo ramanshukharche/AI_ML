@@ -1,0 +1,47 @@
+[
+  {
+    "id": "877e0f1c-1f58-4c2a-9a10-123456789001",
+    "name": "Eric Travis",
+    "date_of_birth": "2000-09-30",
+    "gpa": 8.5,
+    "course": "B.Tech",
+    "department": "Computer Science",
+    "fees_paid": true
+  },
+  {
+    "id": "877e0f1c-1f58-4c2a-9a10-123456789002",
+    "name": "Rahul Patil",
+    "date_of_birth": "2001-08-20",
+    "gpa": 9.1,
+    "course": "B.Tech",
+    "department": "Artificial Intelligence",
+    "fees_paid": true
+  },
+  {
+    "id": "877e0f1c-1f58-4c2a-9a10-123456789003",
+    "name": "Priya Sharma",
+    "date_of_birth": "2003-02-10",
+    "gpa": 7.8,
+    "course": "B.Sc",
+    "department": "Data Science",
+    "fees_paid": false
+  },
+  {
+    "id": "877e0f1c-1f58-4c2a-9a10-123456789004",
+    "name": "Amit Deshmukh",
+    "date_of_birth": "2002-11-25",
+    "gpa": 8.2,
+    "course": "BCA",
+    "department": "Information Technology",
+    "fees_paid": true
+  },
+  {
+    "id": "877e0f1c-1f58-4c2a-9a10-123456789005",
+    "name": "Sneha Patil",
+    "date_of_birth": "2001-06-12",
+    "gpa": 9.4,
+    "course": "MCA",
+    "department": "Computer Science",
+    "fees_paid": false
+  }
+]
