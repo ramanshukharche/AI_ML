@@ -172,10 +172,10 @@ print('<<>>'*30)
 from pydantic import BaseModel, Field
 
 class abc(BaseModel):
-    a : list[int] = Field(default_factory=list[int], strict=False)
+    li : list[int] = Field(default_factory=list[int], strict=True)
 
-a = abc(a=[1,2,3,4])
+a = abc(li=[1,2,3,4])
 
-a.a.append('ab')
+a.li.append('ab')
 
 print(a)

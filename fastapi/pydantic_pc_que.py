@@ -35,6 +35,7 @@ from decimal import Decimal
 from datetime import datetime, UTC
 from uuid import UUID, uuid4
 from typing import Annotated
+from typing import Literal
 
 from pydantic import (
     BaseModel,
@@ -544,14 +545,23 @@ print('< 20 >'*20)
 #   budget: Decimal, positive, max_digits=8, decimal_places=2
 # Test one valid input and at least four invalid inputs.
 # TODO: Write your code below.
-
+Model = Annotated[str, StringConstraints(strip_whitespace=True, min_length=3)]
 class MLTraining(BaseModel):
-    model_name: str, stripped and minimum length 3
+    model_name: Model
     version: int = Field(default=1, gt=0)
     learning_rate: float = Field(gt=0, lt=1, allow_inf_nan=False)
+    batch_size: PositiveInt = Field(multiple_of=8)
+    budget: Decimal = Field(gt=0, max_digits=8, decimal_places=2)
 
-    # batch_size: int, positive and a multiple of 8
-    # budget: Decimal, positive, max_digits=8, decimal_places=2
+ml = MLTraining(model_name='   opus',learning_rate=0.75, batch_size=32, budget= 100000.00)
+print(ml)
+
+# invalid
+try: MLTraining(model_name=' a', learning_rate=75, batch_size=21, budget=4512132.4823)
+except ValidationError as e:
+    print(f'Total number of error found: {e.error_count()}')
+    for err in e.errors():
+        print(f"{err['loc']} --> {err['type']} --> {err['msg']}")
 
 print('< 21 >'*20)
 # Q22. Dynamic Default Based on Earlier Fields
@@ -563,7 +573,18 @@ print('< 21 >'*20)
 # Create objects with default and custom versions.
 # TODO: Write your code below.
 
+class ModelMetadata(BaseModel):
+    model_name: str
+    version: int = 1
+    full_name: str = Field(default_factory=lambda data: f'{data['model_name']}: {data['version']}')
 
+m = ModelMetadata(model_name='rk-105')
+print(m)
+
+m1 = ModelMetadata(model_name='rk-107', version=5, full_name='mk-107')
+print(m1)
+
+print('< 22 >'*20)
 # Q23. Fresh UUID and Timestamp for Every Object
 # Create a Job model with:
 #   job_id: UUID generated using Field(default_factory=uuid4)
@@ -572,7 +593,21 @@ print('< 21 >'*20)
 # Create two objects and verify that their UUIDs and timestamps differ.
 # TODO: Write your code below.
 
+class JobModel(BaseModel):
+    job_id: UUID = Field(default_factory=uuid4)
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+    job_name: str
 
+jm = JobModel(job_name='HR')
+print(jm)
+
+jm1 = JobModel(job_name='CEO')
+print(jm1)
+
+print(jm==jm1)
+
+
+print('< 23 >'*20)
 # Q24. Nested List Validation and Hidden Internal Data
 # Create an Experiment model with:
 #   experiment_id: PositiveInt
@@ -583,7 +618,23 @@ print('< 21 >'*20)
 # Test valid and invalid data. Print the object and model_dump().
 # TODO: Write your code below.
 
+ScoreVal = Annotated[float, Field(gt=0, lt=1)]
 
+
+class Experiment(BaseModel):
+    experiment_id: PositiveInt
+    scores: list[ScoreVal] = Field(max_length=8, min_length=2)
+    internal_vectors: list[float] = Field(repr=False)
+    private_notes: str = Field(exclude=True)
+
+e = Experiment(experiment_id=105, scores=[0.45,0.78,0.35], internal_vectors=[12.3, 98.25], private_notes='confidential')
+print(e)
+
+print(e.internal_vectors)
+
+print(e.model_dump())
+
+print('< 24 >'*20)
 # Q25. Full Validation Challenge
 # Create an EmployeeRecord model with:
 #   employee_id: positive integer
@@ -600,8 +651,37 @@ print('< 21 >'*20)
 #   c) model_dump() output
 #   d) whether two records receive different UUIDs
 # TODO: Write your code below.
+NameCon = Annotated[str, StringConstraints(strip_whitespace=True, to_upper=True, min_length=2, max_length=40)]
+EmailCon = Annotated[str, StringConstraints(pattern=r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$')]
 
 
+class EmployeeRecord(BaseModel):
+    employee_id: PositiveInt
+    name: NameCon
+    email: EmailCon
+    experience: float = Field(ge=0, le=40)
+    salary: Decimal = Field(gt=0, max_digits=9, decimal_places=2)
+    department: str = 'GENERAL'
+    api_secret: str = Field(exclude=True)
+    record_id: UUID = Field(default_factory=uuid4)
+
+e2 = EmployeeRecord(employee_id=10, name='  ramanshu', email='ramanshukharche@gmail.com', experience=4.5, salary=750000.57, api_secret='rk-ap-46546')
+print(e2)
+
+e1 = EmployeeRecord(employee_id=40, name='  yash', email='yash@gmail.com', experience=8.5, salary=120000.57, api_secret='yc-ap-165168')
+print(e1)
+
+try: EmployeeRecord(employee_id=0, name='d', email='ram*anshukharche@gmail.com', experience=45.5, salary=750000.507, api_secret='rk-ap-46546')
+except ValidationError as e:
+    print(f'Total number of error found: {e.error_count()}')
+    for err in e.errors():
+        print(f"{err['loc']} --> {err['type']} --> {err['msg']}")
+
+print(e2.model_dump())
+
+print(e2==e1)
+
+print('< 25 >'*20)
 # ============================================================
 # COMPANY / REAL-WORLD SCENARIOS — QUESTIONS 26 TO 30
 # These are the final five questions. Treat them like small tasks
@@ -629,8 +709,38 @@ print('< 21 >'*20)
 #   3. Print validation errors clearly.
 #   4. Show model_dump() and confirm the temporary password is absent.
 # TODO: Write your code below.
+Fname = Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=50)]
+EmailVal = Annotated[str, StringConstraints(pattern=r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$')]
 
+class EmployeeOnBoarding(BaseModel):
+    employee_id: PositiveInt
+    full_name: Fname
+    email: EmailVal
+    age: int = Field(ge=18, le=60)
+    department: Literal['IT', 'HR', 'FINANCE', "SALES"]
+    joining_salary: Decimal = Field(gt=0, max_digits=9, decimal_places=2)
+    temporary_password: str = Field(exclude=True)
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
+z = EmployeeOnBoarding(employee_id=101, full_name='Ramanshu ', email='ramanshu@gmail.com', age=20, department='IT', joining_salary=250000.22, temporary_password='abcxyz@123')
+print(z)
+
+try: EmployeeOnBoarding(employee_id=101, full_name='Ramanshu ', email='ramanshu@gmail.%com', age=17, department='IT', joining_salary=250000.252, temporary_password='abcxyz@123')
+except ValidationError as e:
+    print(f'Total number of error found: {e.error_count()}')
+    for err in e.errors():
+        print(f"{err['loc']} --> {err['type']} --> {err['msg']}")
+
+print(z.model_dump())
+
+#   4. Show model_dump() and confirm the temporary password is absent.
+if "temporary_password" not in z:
+    print("password is absence")
+else:
+    print("Password is present!")
+# if we exclude=True then it does not will be seen in if-else
+
+print('< 26 >'*20)
 # Q27. E-commerce Company — Product Inventory API
 # Scenario:
 # An online shopping company needs to validate products before saving them.
@@ -649,8 +759,32 @@ print('< 21 >'*20)
 #   2. Test a product with invalid price, discount, and stock.
 #   3. Print the product and its model_dump().
 # TODO: Write your code below.
+ProdName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=60)]
 
+class InventoryProduct(BaseModel):
+    product_id: PositiveInt
+    product_name: ProdName
+    price: Decimal = Field(gt=0, max_digits=10, decimal_places=2)
+    discount_percent: float = Field(ge=0, le=80)
+    stock_quantity: int = Field(ge=0)
+    tags: list[str] = Field(default_factory=list, max_length=8)
+    supplier_api_key: str = Field(exclude=True)
 
+p1 = InventoryProduct(product_id=202, product_name='Range Rover', price=24999999.99, discount_percent=5.0, stock_quantity=7, tags=['Electric', '500km Range', '4-Wheel', 'Sport Mmode'], supplier_api_key='RK-CC-46548')
+print(p1)
+
+p2 = InventoryProduct(product_id=202, product_name='BMW M5', price=19999999.99, discount_percent=5.0, stock_quantity=7, tags=['Disel', '4-Wheel', 'Sport Mmode'], supplier_api_key='RK-CC-56546')
+print(p2)
+
+try: InventoryProduct(product_id=202, product_name='BMW M5', price=19999999.999, discount_percent=95.0, stock_quantity=-7, tags=['Disel', '4-Wheel', 'Sport Mmode'], supplier_api_key='RK-CC-56546')
+except ValidationError as e:
+    print(f'Total number of error found: {e.error_count()}')
+    for err in e.errors():
+        print(f"{err['loc']} --> {err['type']} --> {err['msg']}")
+
+print(p1.model_dump())
+
+print('< 27 >'*20)
 # Q28. FinTech Company — Payment Request Validation
 # Scenario:
 # A payment service must validate payment requests before processing them.
@@ -671,8 +805,31 @@ print('< 21 >'*20)
 #   3. Catch ValidationError and print all error details.
 #   4. Verify card_secret does not appear in model_dump().
 # TODO: Write your code below.
+CurrencyVal = Annotated[str, StringConstraints(to_upper=True, min_length=3, max_length=3, strip_whitespace=True)]
+IdemKey = Annotated[str, StringConstraints(strip_whitespace=True, min_length=10, max_length=50)]
 
+class PaymentRequest(BaseModel):
+    transaction_id: UUID = Field(default_factory=uuid4)
+    customer_id: PositiveInt
+    amount: Decimal = Field(gt=0, max_digits=10, decimal_places=2)
+    currency: CurrencyVal
+    payment_method: Literal['CARD', 'UPI', 'NETBANKING']
+    idempotency_key: IdemKey
+    card_secret: str = Field(exclude=True)
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
+pa = PaymentRequest(customer_id=101, amount=50000.01, currency='inr', payment_method='UPI', idempotency_key=' djkjnvds 5455d ', card_secret='1545' )
+print(pa)
+
+try: PaymentRequest(customer_id=101, amount=50000.011, currency='rupees', payment_method='CRYPTO', idempotency_key=' djkjnvds 5455d ', card_secret='1545' )
+except ValidationError as e:
+    print(f'Total number of error found: {e.error_count()}')
+    for err in e.errors():
+        print(f"{err['loc']} --> {err['type']} --> {err['msg']}")
+
+print(pa.model_dump())
+
+print('< 28 >'*20)
 # Q29. AI/ML Company — Model Training Job API
 # Scenario:
 # An ML platform accepts training jobs from data scientists.
@@ -698,15 +855,63 @@ print('< 21 >'*20)
 #      is not affected.
 #   5. Print model_dump() and confirm access_token is absent.
 # TODO: Write your code below.
+ExpName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=50)]
+
+class TraningJob(BaseModel):
+    job_id: UUID = Field(default_factory=uuid4)
+    experiment_name: ExpName 
+    parent_run_id: str | None
+    learning_rate: float = Field(gt=0, le=1, allow_inf_nan= False, default=0.001)
+    batch_size: PositiveInt = Field(multiple_of=8)
+    epochs: int = Field(ge=1, le=500)
+    budget: PositiveInt = Field(multiple_of=8)
+    metrics: dict[str, float] = Field(default_factory=dict)
+    access_token: str = Field(exclude=True)
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+
+t1 = TraningJob(experiment_name=' operation test', parent_run_id= None, batch_size=32, epochs=250, budget=64, access_token='tk-789')
+
+t2 = TraningJob(experiment_name=' operation flower', parent_run_id= 'fly-007', batch_size=16, epochs=125, budget=16, access_token='tk-459')
+
+if t1.job_id == t2.job_id:
+    print('Job id are same')
+else:
+    print('Job id are different')
+
+print(t1.parent_run_id)
+print(t2.parent_run_id)
+
+try: TraningJob(experiment_name=' operation test', parent_run_id= None, learning_rate=1.75,batch_size=20, epochs=1050, budget=60, access_token='tk-789')
+except ValidationError as e:
+    print(f'Total number of error found: {e.error_count()}')
+    for err in e.errors():
+        print(f"{err['loc']} --> {err['type']} --> {err['msg']}")
+
+t1.metrics.update({'HT':"Simbiotic"})
+
+print(t1)
+print(t2)
+
+print(t1 == t2)
 
 
+print(t1.model_dump())
+
+if "access_token" not in t1:
+    print('Access Token is absence')
+else:
+    print('Access Token is present')
+
+
+
+print('< 29 >'*20)
 # Q30. SaaS Company — User Registration and API Profile
 # Scenario:
 # Your company is developing a SaaS application. A registration endpoint
 # receives user details and creates a public API response.
-#
+
 # Create two models:
-#
+
 # A. UserRegistration:
 #   user_id: PositiveInt
 #   username: stripped, uppercase string, 3 to 20 characters
@@ -717,7 +922,7 @@ print('< 21 >'*20)
 #   account_type: "FREE", "PRO", or "ENTERPRISE"
 #   created_at: current UTC datetime generated per object
 #   is_active: bool = True
-#
+
 # B. PublicUserResponse:
 #   user_id: int
 #   username: str
@@ -725,7 +930,7 @@ print('< 21 >'*20)
 #   account_type: str
 #   is_active: bool
 #   created_at: datetime
-#
+
 # Requirements:
 #   1. Validate a correct registration request.
 #   2. Test missing required fields and invalid values.
@@ -737,8 +942,67 @@ print('< 21 >'*20)
 #   7. Explain in comments why an API should return a dedicated public
 #      response model instead of exposing internal fields.
 # TODO: Write your code below.
+NameVal= Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=20)]
+#EmailVal = Annotated[str, StringConstraints(pattern=r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$')]
 
+class UserRegistration(BaseModel):
+    user_id: PositiveInt
+    user_name: NameVal
+    email: EmailVal
+    age: int = Field(gt=18)
+    password: str = Field(min_length=10, exclude=True)
+    phone_number: str | None = None
+    account_type: Literal["FREE", "PRO", "ENTERPRISE"]
+    created_at: datetime = Field(default_factory=lambda:datetime.now(UTC))
+    is_active: bool = True
 
+class PublicUserResponse(BaseModel):
+    username: str
+    email: str
+    account_type: str
+    is_active: bool
+    created_at: datetime
+
+#   1. Validate a correct registration request.
+ur = UserRegistration(user_id=101, user_name='Ramanshu ', email='ramanshu@gmail.com', age= 20, password='absxyz@123', phone_number='9845231678', account_type='PRO')
+print(ur)
+
+#   2. Test missing required fields and invalid values.
+try: UserRegistration(user_id=101, user_name='r', email='ramanshu@gmail.com', age= 17, phone_number='9845231678', account_type='PRO')
+except ValidationError as e:
+    print(f'Total number of error found: {e.error_count()}')
+    for err in e.errors():
+        print(f"{err['loc']} --> {err['type']} --> {err['msg']}")
+
+#   3. Test phone_number both when omitted and when None is supplied.
+ur1 = UserRegistration(user_id=101, user_name='Ramanshu ', email='ramanshu@gmail.com', age= 20, password='absxyz@123', account_type='PRO')
+print(ur1)
+ur2 = UserRegistration(user_id=101, user_name='Ramanshu ', email='ramanshu@gmail.com', age= 20, password='absxyz@123', phone_number=None, account_type='PRO')
+print(ur2)
+
+#   4. Ensure password is not included in serialized registration output.
+print(ur.model_dump())
+
+#   5. Build a PublicUserResponse using only safe public data from the validated registration object.
+pu = PublicUserResponse(
+    user_id=ur.user_id,
+    username=ur.user_name,
+    email=ur.email,
+    account_type=ur.account_type,
+    is_active=ur.is_active,
+    created_at=ur.created_at
+)
+
+#   6. Print the public response as a dictionary and JSON.
+print("\nPUBLIC RESPONSE — DICTIONARY")
+
+print(pu.model_dump())
+
+print("\nPUBLIC RESPONSE — JSON")
+
+print(pu.model_dump_json(indent=4))
+
+print('< 30 >'*20)
 # ============================================================
 # END OF WORKSHEET
 # ============================================================
